@@ -10,10 +10,11 @@ from convert_data_to_torch_format import HFImageDataset, transforms as img_trans
 
 
 class ModelManager:
-    def __init__(self, model_name="resnet18", stage="head", save_name="test1", batch_size: int = 32):
+    def __init__(self, model_name="resnet18", data_size: int = 500, stage="head", save_name="test1", batch_size: int = 32, lr:int = 1e-4 ):
         self.model_name = model_name
         self.save_model_name = save_name
         self.best_val_loss = float("inf")
+        self.lr = lr
         self.device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
         self.history = {
             "train_loss": [], "val_loss": [],
@@ -21,12 +22,12 @@ class ModelManager:
             "test_loss": [], "test_acc": [],
         }
         self.model = timm.create_model(model_name, pretrained=True, num_classes=10).to(self.device)
-        self.dataset_manager = DatasetManager()
+        self.dataset_manager = DatasetManager(dataset_size=data_size)
         # ------------------------------------------------------------------------------------
         self.set_trainable_layers(stage)
         self.dataset = self.dataset_manager.split_dataset
         self.criterion = nn.CrossEntropyLoss()
-        self.optimizer = self.configure_optimizers()
+        self.optimizer = self.configure_optimizers(lr_head=lr, lr_backbone=lr, weight_decay=lr)
         self.train_set = DataLoader(
             HFImageDataset(self.dataset["train"], transform=img_transforms),
             batch_size=batch_size,
@@ -108,9 +109,10 @@ class ModelManager:
             )
         return running_loss / total, correct / total
 
-    def train(self, epochs: int, stage: str = "head", lr: float = 1e-3):
+    def train(self, epochs: int, stage, lr: float = 1e-3):
+        self.save_model()
         self.set_trainable_layers(stage)
-        self.optimizer = self.configure_optimizers(lr_head=lr)
+        self.optimizer = self.configure_optimizers(lr_backbone=lr, lr_head=lr)
         for epoch in range(1, epochs + 1):
             train_loss, train_acc = self.train_epoch(self.train_set, desc=f"[{stage}] Epoch {epoch}/{epochs} Train")
             val_loss, val_acc = self.eval(self.val_set, desc=f"[{stage}] Epoch {epoch}/{epochs} Val")
@@ -160,7 +162,7 @@ class ModelManager:
 
     def test_results(self):
         self.model.load_state_dict(
-            torch.load(f"{self.save_model_name}.pth", map_location=self.device, weights_only=True)
+            torch.load(f"../models/{self.save_model_name}.pth", map_location=self.device, weights_only=True)
         )
         test_loss, test_acc = self.eval(self.test_set)
         self.history["test_loss"].append(test_loss)
@@ -175,11 +177,11 @@ class ModelManager:
             "y_true": y_true,
             "y_pred": y_pred,
         }
-        with open(f"{self.save_model_name}_history.json", "w", encoding="utf-8") as f:
+        with open(f"../data_results/{self.save_model_name}_history.json", "w", encoding="utf-8") as f:
             json.dump(payload, f, indent=2)
 
     def save_model(self):
-        torch.save(self.model.state_dict(), f"{self.save_model_name}.pth")
+        torch.save(self.model.state_dict(), f"../models/{self.save_model_name}.pth")
 
     def __repr__(self):
         return f"Model -> {self.model_name} \n {summary(self.model)}"
