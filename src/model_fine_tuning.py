@@ -10,7 +10,7 @@ from convert_data_to_torch_format import HFImageDataset, transforms as img_trans
 
 
 class ModelManager:
-    def __init__(self, model_name="resnet18", data_size: int = 500, stage="head", save_name="test1", batch_size: int = 32, lr:int = 1e-4 ):
+    def __init__(self, model_name="resnet18", data_size: int = 500, stage="head", save_name="test1", batch_size: int = 32, lr:float = 1e-4 ):
         self.model_name = model_name
         self.save_model_name = save_name
         self.best_val_loss = float("inf")

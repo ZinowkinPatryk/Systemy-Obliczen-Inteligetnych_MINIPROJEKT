@@ -1,0 +1,17 @@
+ Raport klasyfikacji: Size: 3000, batch: 32, lr: 1e-4, epochs: 10, head 
+                      precision    recall  f1-score   support
+
+          AnnualCrop     0.7059    0.9730    0.8182        37
+              Forest     0.6829    0.7778    0.7273        36
+HerbaceousVegetation     0.5000    0.6765    0.5750        34
+             Highway     0.6842    0.5200    0.5909        25
+          Industrial     0.7037    1.0000    0.8261        19
+             Pasture     0.8889    0.2963    0.4444        27
+       PermanentCrop     0.7647    0.4333    0.5532        30
+         Residential     0.9412    1.0000    0.9697        32
+               River     0.6818    0.5000    0.5769        30
+             SeaLake     0.7941    0.9000    0.8438        30
+
+            accuracy                         0.7133       300
+           macro avg     0.7347    0.7077    0.6925       300
+        weighted avg     0.7317    0.7133    0.6957       300
